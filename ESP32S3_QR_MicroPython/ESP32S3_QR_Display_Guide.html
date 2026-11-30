@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESP32-S3 e-Paper QR Display — User Guide &amp; API Reference</title>
+<style>
+  :root {
+    --ink:#1b1f1d; --muted:#5d6661; --line:#e2e5e3; --bg:#f8f9f7; --card:#fff;
+    --accent:#0b6e4f; --accent-2:#0e8a63; --accent-soft:#e7f3ee; --warn:#9a5a00; --warn-soft:#fff5e3;
+    --err:#a2261d; --err-soft:#fdecea; --code-bg:#f1f3f1; --dark:#13201b;
+    --mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+  }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; scroll-padding-top:64px; }
+  body { margin:0; font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  a { color:var(--accent); }
+  header.hero { background:var(--dark); color:#fff; padding:56px 24px 44px; }
+  .wrap { max-width:1040px; margin:0 auto; }
+  header.hero h1 { margin:0 0 10px; font-size:34px; letter-spacing:-.6px; line-height:1.2; }
+  header.hero p { margin:0; color:#c3d3cb; max-width:720px; font-size:17px; }
+  header.hero .chips { margin-top:18px; display:flex; gap:8px; flex-wrap:wrap; }
+  header.hero .chips span { font-size:13px; padding:3px 10px; border-radius:99px; background:#24372f; color:#d5e6dd; }
+  nav.top { position:sticky; top:0; z-index:10; background:rgba(248,249,247,.96); backdrop-filter:blur(6px); border-bottom:1px solid var(--line); }
+  nav.top .wrap { padding:10px 24px; display:flex; gap:16px; flex-wrap:wrap; font-size:14px; }
+  nav.top a { color:var(--muted); text-decoration:none; white-space:nowrap; }
+  nav.top a:hover { color:var(--accent); }
+  main { padding:0 24px 90px; }
+  section { padding-top:46px; }
+  h2 { font-size:26px; margin:0 0 4px; letter-spacing:-.4px; }
+  h2 + .sub { color:var(--muted); margin:0 0 14px; font-size:15px; }
+  h3 { font-size:18px; margin:26px 0 8px; }
+  h4 { font-size:15px; margin:18px 0 6px; }
+  p { margin:8px 0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px 22px; margin:16px 0; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  @media (max-width:820px){ .grid2,.grid3{ grid-template-columns:1fr; } }
+  code { font-family:var(--mono); font-size:.88em; background:var(--code-bg); padding:1px 5px; border-radius:4px; }
+  .codebox { position:relative; margin:10px 0; }
+  pre { font-family:var(--mono); font-size:13.5px; background:var(--dark); color:#e2eee8; padding:14px 16px; border-radius:8px; overflow-x:auto; margin:0; line-height:1.55; white-space:pre; }
+  pre .c { color:#86a99a; } pre .k { color:#9fe0bf; } pre .s { color:#f3d38a; }
+  .codebox pre { padding-top:34px; }
+  .copy { position:absolute; top:8px; right:8px; font:12px system-ui; background:#2b3d35; color:#cfe4da; border:0; border-radius:5px; padding:4px 9px; cursor:pointer; opacity:.85; }
+  .copy:hover { opacity:1; } .copy.done { background:var(--accent-2); color:#fff; }
+  table { width:100%; border-collapse:collapse; font-size:15px; }
+  th,td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:12.5px; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); font-weight:600; }
+  td code { white-space:nowrap; }
+  .tag { display:inline-block; font-size:12px; padding:2px 9px; border-radius:99px; font-weight:600; font-family:var(--mono); }
+  .get { background:#e3effc; color:#1b5fa8; } .post { background:var(--accent-soft); color:var(--accent); }
+  .s200 { background:var(--accent-soft); color:var(--accent); } .s4xx { background:var(--err-soft); color:var(--err); }
+  .note { border-left:4px solid var(--accent); background:var(--accent-soft); padding:12px 16px; border-radius:0 8px 8px 0; margin:14px 0; }
+  .warn { border-left:4px solid var(--warn); background:var(--warn-soft); padding:12px 16px; border-radius:0 8px 8px 0; margin:14px 0; }
+  ol.steps { counter-reset:s; list-style:none; padding:0; margin:12px 0; }
+  ol.steps > li { counter-increment:s; position:relative; padding:0 0 20px 50px; }
+  ol.steps > li::before { content:counter(s); position:absolute; left:0; top:0; width:34px; height:34px; border-radius:50%; background:var(--accent); color:#fff; font-weight:700; display:grid; place-items:center; }
+  ol.steps > li > strong:first-child { display:block; font-size:16.5px; margin-bottom:2px; }
+  .tabs { margin:12px 0; }
+  .tabbar { display:flex; gap:4px; flex-wrap:wrap; border-bottom:1px solid var(--line); }
+  .tabbar button { font:14px system-ui; padding:8px 14px; border:1px solid transparent; border-bottom:0; background:none; color:var(--muted); cursor:pointer; border-radius:8px 8px 0 0; margin-bottom:-1px; }
+  .tabbar button.on { background:var(--card); border-color:var(--line); color:var(--ink); font-weight:600; }
+  .tabpanel { display:none; background:var(--card); border:1px solid var(--line); border-top:0; border-radius:0 0 12px 12px; padding:18px 20px; }
+  .tabpanel.on { display:block; }
+  .diagram { width:100%; height:auto; display:block; }
+  .flow { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:14px 0; }
+  .flow div { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; font-size:14.5px; }
+  .flow b { display:block; color:var(--accent); font-size:13px; margin-bottom:3px; }
+  @media (max-width:820px){ .flow{ grid-template-columns:1fr 1fr; } }
+  .example { display:grid; grid-template-columns:1fr 170px; gap:18px; align-items:start; }
+  .example img.land { width:255px; }
+  .example.landscape { grid-template-columns:1fr 255px; }
+  .example img { width:170px; border:1px solid var(--line); border-radius:6px; image-rendering:pixelated; background:#fff; }
+  @media (max-width:700px){ .example{ grid-template-columns:1fr; } }
+  .example h4 { margin-top:0; }
+  .example .why { color:var(--muted); font-size:14.5px; margin:2px 0 8px; }
+  .pill { font-size:12px; color:var(--muted); }
+  .toc { columns:2; font-size:15px; } .toc a { text-decoration:none; }
+  @media (max-width:700px){ .toc{ columns:1; } }
+  footer { color:var(--muted); font-size:13px; text-align:center; padding:40px 0 0; }
+  .kbd { font-family:var(--mono); font-size:12.5px; border:1px solid #cfd5d2; border-bottom-width:2px; border-radius:4px; padding:0 5px; background:#fff; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>ESP32-S3 e-Paper QR Display</h1>
+    <p>A Wi-Fi e-Paper sign that shows a message and a QR code. Your billing system sends a bill number over HTTP, and the screen shows it with a matching QR code. This guide covers installation on Windows and Linux, everyday use, and the full API.</p>
+    <div class="chips"><span>MicroPython 1.29</span><span>ESP32-S3</span><span>Waveshare 3.52" 240×360</span><span>HTTP / JSON API</span><span>Portrait &amp; landscape</span></div>
+  </div>
+</header>
+
+<nav class="top"><div class="wrap">
+  <a href="#overview">Overview</a>
+  <a href="#quickstart">Quick start</a>
+  <a href="#install">Install</a>
+  <a href="#config">Configure</a>
+  <a href="#run">Run &amp; stop</a>
+  <a href="#api">API reference</a>
+  <a href="#send">Sending requests</a>
+  <a href="#examples">Examples</a>
+  <a href="#how">How it works</a>
+  <a href="#limits">Limits</a>
+  <a href="#trouble">Troubleshooting</a>
+</div></nav>
+
+<main class="wrap">
+
+<!-- ================= OVERVIEW ================= -->
+<section id="overview">
+  <h2>Overview</h2>
+  <p class="sub">What the system is made of and what it does.</p>
+
+  <div class="card">
+    <svg class="diagram" viewBox="0 0 960 230" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, Segoe UI, sans-serif">
+      <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0b6e4f"/></marker></defs>
+      <rect x="10" y="45" width="210" height="140" rx="12" fill="#fff" stroke="#c9cfcc"/>
+      <text x="115" y="76" text-anchor="middle" font-size="16" font-weight="700" fill="#1b1f1d">Your PC / billing app</text>
+      <text x="115" y="102" text-anchor="middle" font-size="13" fill="#5d6661">send_qr.py · curl · PowerShell</text>
+      <text x="115" y="120" text-anchor="middle" font-size="13" fill="#5d6661">Postman · Python · any HTTP</text>
+      <text x="115" y="152" text-anchor="middle" font-size="12.5" font-family="Consolas, monospace" fill="#0b6e4f">{"bill": "1235"}</text>
+      <line x1="225" y1="115" x2="340" y2="115" stroke="#0b6e4f" stroke-width="2.5" marker-end="url(#arr)"/>
+      <text x="282" y="100" text-anchor="middle" font-size="13" font-weight="600" fill="#0b6e4f">Wi-Fi</text>
+      <text x="282" y="138" text-anchor="middle" font-size="12" fill="#5d6661">POST /qr</text>
+      <rect x="345" y="20" width="250" height="190" rx="12" fill="#e7f3ee" stroke="#0b6e4f"/>
+      <text x="470" y="48" text-anchor="middle" font-size="16" font-weight="700" fill="#1b1f1d">ESP32-S3 · MicroPython</text>
+      <text x="470" y="74" text-anchor="middle" font-size="13" fill="#2b4a3e">validate request</text>
+      <text x="470" y="94" text-anchor="middle" font-size="13" fill="#2b4a3e">merge with saved template</text>
+      <text x="470" y="114" text-anchor="middle" font-size="13" fill="#2b4a3e">fill {placeholders}</text>
+      <text x="470" y="134" text-anchor="middle" font-size="13" fill="#2b4a3e">build QR · lay out text</text>
+      <text x="470" y="154" text-anchor="middle" font-size="13" fill="#2b4a3e">draw 10,800-byte image</text>
+      <text x="470" y="174" text-anchor="middle" font-size="13" fill="#2b4a3e">save state · reply 200</text>
+      <text x="470" y="194" text-anchor="middle" font-size="13" fill="#2b4a3e">refresh panel</text>
+      <line x1="600" y1="115" x2="715" y2="115" stroke="#0b6e4f" stroke-width="2.5" marker-end="url(#arr)"/>
+      <text x="657" y="100" text-anchor="middle" font-size="13" font-weight="600" fill="#0b6e4f">SPI · 8 wires</text>
+      <image x="722" y="10" width="140" height="210" href="data:image/png;base64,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"/>
+      <rect x="722" y="10" width="140" height="210" fill="none" stroke="#1b1f1d" stroke-width="2"/>
+      <text x="912" y="108" text-anchor="middle" font-size="12.5" fill="#5d6661">customer</text>
+      <text x="912" y="125" text-anchor="middle" font-size="12.5" fill="#5d6661">scans</text>
+    </svg>
+  </div>
+
+  <div class="grid3">
+    <div class="card"><h4 style="margin-top:0">Dynamic text</h4>Send any message, or a list of lines, each with its own font, size, bold and alignment.</div>
+    <div class="card"><h4 style="margin-top:0">Placeholders</h4>Write <code>{bill}</code>, <code>{amount}</code>, <code>{name}</code> in the text or URL. Send the values; the board fills them in.</div>
+    <div class="card"><h4 style="margin-top:0">Templates remembered</h4>Set the layout once. After that, <code>{"bill":"1235"}</code> is all you need to send. It survives power cuts.</div>
+  </div>
+  <div class="grid2" style="margin-top:-2px">
+    <div class="card"><h4 style="margin-top:0">Portrait or landscape</h4>Portrait puts the text above the QR; landscape puts it on the left with the QR on the right. Flipped versions for mounting the display upside down.</div>
+    <div class="card"><h4 style="margin-top:0">Border on or off</h4>Show a frame around the screen with any thickness from 1 to 10 pixels, or remove it to give the content more room.</div>
+  </div>
+  <div class="note">E-paper keeps its picture <b>with no power at all</b>. Each update takes about 8 seconds and the screen flashes twice — that is normal for this kind of display. The panel is black and white only.</div>
+</section>
+
+<!-- ================= QUICK START ================= -->
+<section id="quickstart">
+  <h2>Quick start</h2>
+  <p class="sub">If MicroPython is already on the board and the files are uploaded, this is all you need.</p>
+  <ol class="steps">
+    <li><strong>Power the board</strong>Plug in USB (PC or any USB charger). The program starts by itself and shows the last saved screen.</li>
+    <li><strong>Find its address</strong>It is printed at startup (<code>Wi-Fi connected. IP address: 192.168.31.65</code>). <code>http://epaper.local</code> also works on most networks.</li>
+    <li><strong>Set your template once</strong>
+      <div class="codebox"><pre>{"url": "https://wa.me/91XXXXXXXXXX?text=Bill%20{bill}",
+ "message": "Bill No: {bill}\nScan to receive\nyour bill on\nWhatsApp",
+ "bill": "1234"}</pre></div></li>
+    <li><strong>For every new bill, send only the number</strong>
+      <div class="codebox"><pre>{"bill": "1235"}</pre></div>
+      See <a href="#send">Sending requests</a> for the exact command in your tool.</li>
+  </ol>
+</section>
+
+<!-- ================= INSTALL ================= -->
+<section id="install">
+  <h2>Installation</h2>
+  <p class="sub">One-time setup: install the tools, put MicroPython on the ESP32-S3, then upload the project.</p>
+
+  <div class="card">
+    <h3 style="margin-top:0">Hardware &amp; wiring</h3>
+    <div class="grid2">
+      <table>
+        <tr><th>e-Paper</th><th>ESP32-S3</th><th>Function</th></tr>
+        <tr><td><b>VCC</b></td><td>3V3</td><td>Power</td></tr>
+        <tr><td><b>GND</b></td><td>GND</td><td>Ground</td></tr>
+        <tr><td><b>DIN</b></td><td>GPIO 11</td><td>SPI data (MOSI)</td></tr>
+        <tr><td><b>CLK</b></td><td>GPIO 12</td><td>SPI clock</td></tr>
+      </table>
+      <table>
+        <tr><th>e-Paper</th><th>ESP32-S3</th><th>Function</th></tr>
+        <tr><td><b>CS</b></td><td>GPIO 10</td><td>Chip select</td></tr>
+        <tr><td><b>DC</b></td><td>GPIO 9</td><td>Data / command</td></tr>
+        <tr><td><b>RST</b></td><td>GPIO 8</td><td>Reset</td></tr>
+        <tr><td><b>BUSY</b></td><td>GPIO 7</td><td>LOW while refreshing</td></tr>
+      </table>
+    </div>
+    <p class="pill">Waveshare 3.52" e-Paper HAT (black/white, 8-pin) · ESP32-S3 with Wi-Fi 2.4 GHz · data-capable USB cable. Pins can be changed in <code>config.py</code>.</p>
+  </div>
+
+  <div class="tabs" data-group="os">
+    <div class="tabbar"><button data-tab="win" class="on">Windows</button><button data-tab="linux">Linux</button></div>
+
+    <div class="tabpanel on" data-panel="win">
+      <div class="note">Use <b>Command Prompt</b>. On this PC Python runs as <code>py</code> (if <code>python</code> works for you, either is fine).</div>
+      <ol class="steps">
+        <li><strong>Install Python</strong>From python.org (tick <i>Add Python to PATH</i>). Check with <code>py --version</code>.</li>
+        <li><strong>Install the tools</strong>
+          <div class="codebox"><pre>py -m pip install esptool mpremote</pre></div></li>
+        <li><strong>Download MicroPython</strong>From <a href="https://micropython.org/download/ESP32_GENERIC_S3/">micropython.org/download/ESP32_GENERIC_S3</a> download the latest <b>Releases</b> <code>.bin</code> into <code>Downloads</code>.</li>
+        <li><strong>Flash MicroPython (once)</strong>Close the Arduino IDE and any serial monitor first.
+          <div class="codebox"><pre>cd %USERPROFILE%\Downloads
+py -m esptool --chip esp32s3 --port COM11 erase-flash
+py -m esptool --chip esp32s3 --port COM11 --baud 460800 write-flash 0 ESP32_GENERIC_S3-20260824-v1.29.0.bin</pre></div>
+          If it can't connect: hold <span class="kbd">BOOT</span>, tap <span class="kbd">RESET</span>, release <span class="kbd">BOOT</span>, run again.</li>
+        <li><strong>Find the new port</strong>After flashing, MicroPython uses the chip's native USB, so the port changes (COM11 → COM12 on this PC).
+          <div class="codebox"><pre>py -m mpremote devs</pre></div></li>
+        <li><strong>Set your Wi-Fi</strong>Open <code>config.py</code> in Notepad and set <code>WIFI_SSID</code> and <code>WIFI_PASSWORD</code>.</li>
+        <li><strong>Upload and start</strong>
+          <div class="codebox"><pre>cd %USERPROFILE%\Documents\Arduino\ESP32S3_QR_MicroPython
+upload.bat COM12</pre></div>
+          The board restarts, updates the screen and prints its IP. Press <span class="kbd">Ctrl</span>+<span class="kbd">]</span> to stop watching.</li>
+      </ol>
+    </div>
+
+    <div class="tabpanel" data-panel="linux">
+      <div class="note">Commands for Debian / Ubuntu. Notes for Fedora and Arch are inline. Use a normal terminal.</div>
+      <ol class="steps">
+        <li><strong>Create a Python virtual environment and install the tools</strong>Newer distributions block system-wide <code>pip install</code>, so use a venv:
+          <div class="codebox"><pre>sudo apt install python3-venv        <span class="c"># Fedora/Arch: already included</span>
+python3 -m venv ~/esp-venv
+source ~/esp-venv/bin/activate
+pip install esptool mpremote</pre></div>
+          Run <code>source ~/esp-venv/bin/activate</code> again in each new terminal. (Alternative: <code>pipx install esptool</code> and <code>pipx install mpremote</code>.)</li>
+        <li><strong>Allow access to the serial port (once)</strong>
+          <div class="codebox"><pre>sudo usermod -aG dialout $USER      <span class="c"># Arch: uucp</span></pre></div>
+          <b>Log out and back in</b> for this to take effect.</li>
+        <li><strong>Find the port</strong>Plug in the board:
+          <div class="codebox"><pre>ls /dev/ttyACM* /dev/ttyUSB*        <span class="c"># usually /dev/ttyACM0</span></pre></div></li>
+        <li><strong>Download MicroPython</strong>From <a href="https://micropython.org/download/ESP32_GENERIC_S3/">micropython.org/download/ESP32_GENERIC_S3</a> (latest <b>Releases</b> <code>.bin</code>).</li>
+        <li><strong>Flash MicroPython (once)</strong>
+          <div class="codebox"><pre>cd ~/Downloads
+esptool --chip esp32s3 --port /dev/ttyACM0 erase-flash
+esptool --chip esp32s3 --port /dev/ttyACM0 --baud 460800 write-flash 0 ESP32_GENERIC_S3-20260824-v1.29.0.bin</pre></div>
+          Older esptool: <code>esptool.py</code> with <code>erase_flash</code> / <code>write_flash</code>. If it can't connect: hold <span class="kbd">BOOT</span>, tap <span class="kbd">RESET</span>, release <span class="kbd">BOOT</span>. Afterwards check the port again with <code>mpremote devs</code>.</li>
+        <li><strong>Set your Wi-Fi</strong>
+          <div class="codebox"><pre>cd ESP32S3_QR_MicroPython
+nano config.py                       <span class="c"># set WIFI_SSID and WIFI_PASSWORD</span></pre></div></li>
+        <li><strong>Upload and start</strong>
+          <div class="codebox"><pre>chmod +x upload.sh
+./upload.sh /dev/ttyACM0</pre></div>
+          <code>http://epaper.local</code> works when Avahi is running (default on Ubuntu desktop); otherwise use the IP.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Project files</h3>
+    <table>
+      <tr><th>File</th><th>Runs on</th><th>Purpose</th></tr>
+      <tr><td><code>main.py</code></td><td>Board</td><td>Web server, request handling, layout, drawing, saved state. Starts automatically.</td></tr>
+      <tr><td><code>config.py</code></td><td>Board</td><td><b>Your settings</b> — Wi-Fi, defaults, border, pins, API key.</td></tr>
+      <tr><td><code>epd3in52.py</code></td><td>Board</td><td>e-Paper driver (Waveshare's sequence, BUSY handling fixed).</td></tr>
+      <tr><td><code>qr.py</code></td><td>Board</td><td>QR code encoder.</td></tr>
+      <tr><td><code>font8.py</code> … <code>font24.py</code></td><td>Board</td><td>Waveshare fonts, 8/12/16/20/24 px.</td></tr>
+      <tr><td><code>state.json</code></td><td>Board</td><td>Created automatically: last template, styles and values.</td></tr>
+      <tr><td><code>upload.bat</code> / <code>upload.sh</code></td><td>PC</td><td>Copy the board files, restart, show output (Windows / Linux).</td></tr>
+      <tr><td><code>send_qr.py</code></td><td>PC</td><td>Command-line client for the API.</td></tr>
+      <tr><td><code>README.md</code></td><td>—</td><td>Project documentation.</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ================= CONFIG ================= -->
+<section id="config">
+  <h2>Configuration</h2>
+  <p class="sub">Everything is in <code>config.py</code>. After changing it, run <code>upload.bat</code> / <code>upload.sh</code> again.</p>
+  <div class="card">
+    <table>
+      <tr><th>Setting</th><th>Default</th><th>Meaning</th></tr>
+      <tr><td><code>WIFI_SSID</code>, <code>WIFI_PASSWORD</code></td><td>—</td><td>Your Wi-Fi (2.4 GHz only)</td></tr>
+      <tr><td><code>HOSTNAME</code></td><td><code>"epaper"</code></td><td>Name on the network → <code>http://epaper.local</code></td></tr>
+      <tr><td><code>API_KEY</code></td><td><code>""</code></td><td>If set, every request must send header <code>X-API-Key</code> with this value</td></tr>
+      <tr><td><code>DEFAULT_URL</code>, <code>DEFAULT_MESSAGE</code></td><td></td><td>Shown before the first request (or if <code>state.json</code> is deleted)</td></tr>
+      <tr><td><code>DEFAULT_FONT</code>, <code>DEFAULT_SIZE</code></td><td><code>"courier"</code>, <code>20</code></td><td>Style used when a request doesn't give one</td></tr>
+      <tr><td><code>DEFAULT_BOLD</code>, <code>DEFAULT_ALIGN</code></td><td><code>False</code>, <code>"center"</code></td><td></td></tr>
+      <tr><td><code>DEFAULT_VALUES</code></td><td><code>{}</code></td><td>Starting placeholder values, e.g. <code>{"bill": "0001"}</code></td></tr>
+      <tr><td><code>MAX_URL_LEN</code>, <code>MAX_TEXT_LEN</code></td><td><code>200</code>, <code>300</code></td><td>Input limits</td></tr>
+      <tr><td><code>MIN_QR_SCALE</code></td><td><code>3</code></td><td>Smallest QR square in pixels; keeps the code scannable</td></tr>
+      <tr><td><code>DEFAULT_ORIENTATION</code></td><td><code>"portrait"</code></td><td>Starting orientation (can be changed per request)</td></tr>
+      <tr><td><code>LINE_SPACING</code></td><td><code>4</code></td><td>Pixels between text rows</td></tr>
+      <tr><td><code>BORDER_MARGIN</code> / <code>WIDTH</code> / <code>PADDING</code></td><td><code>2</code> / <code>3</code> / <code>3</code></td><td>Starting border (can be changed per request); <code>BORDER_WIDTH = 0</code> starts without one</td></tr>
+      <tr><td><code>PIN_SCK</code> … <code>PIN_BUSY</code></td><td>12, 11, 10, 9, 8, 7</td><td>Wiring</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ================= RUN ================= -->
+<section id="run">
+  <h2>Running, stopping and updating</h2>
+  <p class="sub">The program lives on the board and starts on its own whenever it gets power.</p>
+  <div class="card">
+    <table>
+      <tr><th>I want to…</th><th>Windows</th><th>Linux</th></tr>
+      <tr><td>Start</td><td colspan="2">Plug in USB power, or press <span class="kbd">RESET</span></td></tr>
+      <tr><td>Stop</td><td colspan="2">Unplug (the picture stays), or open the REPL and press <span class="kbd">Ctrl</span>+<span class="kbd">C</span></td></tr>
+      <tr><td>Restart</td><td colspan="2"><span class="kbd">RESET</span>, or <span class="kbd">Ctrl</span>+<span class="kbd">D</span> in the REPL</td></tr>
+      <tr><td>Watch output (REPL)</td><td><code>py -m mpremote connect COM12 repl</code></td><td><code>mpremote connect /dev/ttyACM0 repl</code></td></tr>
+      <tr><td>Leave the REPL</td><td colspan="2"><span class="kbd">Ctrl</span>+<span class="kbd">]</span> — the board keeps running</td></tr>
+      <tr><td>Upload changed files</td><td><code>upload.bat COM12</code></td><td><code>./upload.sh /dev/ttyACM0</code></td></tr>
+      <tr><td>See what's on screen</td><td><code>py send_qr.py --status</code></td><td><code>python3 send_qr.py --status</code></td></tr>
+    </table>
+  </div>
+  <div class="warn">Pressing <span class="kbd">Ctrl</span>+<span class="kbd">C</span> in the REPL stops the program (you'll see <code>KeyboardInterrupt</code> and <code>&gt;&gt;&gt;</code>). That's not a crash — press <span class="kbd">Ctrl</span>+<span class="kbd">D</span> to start it again.</div>
+  <h4>Expected startup output</h4>
+  <div class="codebox"><pre>==========================
+ESP32-S3 QR CODE SERVICE (MicroPython)
+==========================
+portrait, border 3 px: 4 rows (92 px), QR version 4 (33 modules), scale 5 px, size 205 px
+Updating e-Paper...
+e-Paper busy
+e-Paper busy release after 1014 ms
+e-Paper busy
+e-Paper busy release after 1013 ms
+e-Paper updated, panel asleep.
+Connecting to Wi-Fi "YourWiFi"...
+Wi-Fi connected. IP address: 192.168.31.65
+Also reachable as http://epaper.local
+API ready:
+  GET  http://192.168.31.65/
+  POST http://192.168.31.65/qr   body: {"url":"https://...", "bill":"1234"}</pre></div>
+</section>
+
+<!-- ================= API ================= -->
+<section id="api">
+  <h2>API reference</h2>
+  <p class="sub">Base URL <code>http://&lt;board-ip&gt;</code> (port 80) or <code>http://epaper.local</code>. JSON in, JSON out. CORS enabled.</p>
+
+  <div class="card">
+    <table>
+      <tr><th>Method</th><th>Path</th><th>Purpose</th></tr>
+      <tr><td><span class="tag get">GET</span></td><td><code>/</code></td><td>Read what is on the screen, the saved template, values and available fonts</td></tr>
+      <tr><td><span class="tag post">POST</span></td><td><code>/qr</code></td><td>Change the screen (any combination of URL, text, values, style)</td></tr>
+    </table>
+  </div>
+
+  <h3><span class="tag post">POST</span> /qr</h3>
+  <p><b>Every field is optional.</b> Anything you don't send keeps its current value.</p>
+  <h4>Headers</h4>
+  <table class="card" style="padding:0">
+    <tr><th>Header</th><th>Value</th></tr>
+    <tr><td><code>Content-Type</code></td><td><code>application/json</code> (or <code>application/x-www-form-urlencoded</code>)</td></tr>
+    <tr><td><code>X-API-Key</code></td><td>Only if <code>API_KEY</code> is set in <code>config.py</code></td></tr>
+  </table>
+
+  <h4>Request body</h4>
+  <div class="card">
+    <table>
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td><code>url</code></td><td>string</td><td>QR content. May contain <code>{placeholders}</code>. Max 200 characters after filling.</td></tr>
+      <tr><td><code>message</code></td><td>string</td><td>Text above the QR. <code>\n</code> starts a new line. Styled with the request's <code>font/size/bold/align</code>. <code>""</code> = no text.</td></tr>
+      <tr><td><code>lines</code></td><td>array</td><td>Instead of <code>message</code>: one object per line, each with its own style (below). Wins if both are sent.</td></tr>
+      <tr><td><code>font</code></td><td><code>"courier"</code> | <code>"basic"</code></td><td>Typeface. <i>courier</i> = Waveshare fonts; <i>basic</i> = MicroPython's built-in font.</td></tr>
+      <tr><td><code>size</code></td><td>integer 8–48</td><td>Text height in pixels. Nearest available size is used (see <a href="#limits">Limits</a>).</td></tr>
+      <tr><td><code>bold</code></td><td>boolean</td><td>Bold text.</td></tr>
+      <tr><td><code>align</code></td><td><code>"center"</code> | <code>"left"</code> | <code>"right"</code></td><td>Horizontal alignment.</td></tr>
+      <tr><td><code>orientation</code></td><td><code>"portrait"</code> | <code>"landscape"</code> | <code>"portrait_flipped"</code> | <code>"landscape_flipped"</code></td><td>Screen layout. Portrait: text above the QR. Landscape: text left, QR right. <i>_flipped</i> = rotated 180° for mounting the other way up.</td></tr>
+      <tr><td><code>border</code></td><td>boolean</td><td>Show or hide the border.</td></tr>
+      <tr><td><code>border_width</code></td><td>integer 0–10</td><td>Border thickness in pixels; any value 1–10 also turns the border on, 0 turns it off.</td></tr>
+      <tr><td><code>values</code></td><td>object</td><td>Placeholder values, e.g. <code>{"bill": "1234"}</code>.</td></tr>
+      <tr><td><i>any other field</i></td><td>string / number</td><td>Also a placeholder value: <code>"bill": "1234"</code> fills <code>{bill}</code>, <code>"amount": 450</code> fills <code>{amount}</code>.</td></tr>
+    </table>
+    <h4>Line object (inside <code>lines</code>)</h4>
+    <table>
+      <tr><th>Field</th><th>Description</th></tr>
+      <tr><td><code>text</code></td><td><b>Required.</b> May contain <code>{placeholders}</code>.</td></tr>
+      <tr><td><code>font</code>, <code>size</code>, <code>bold</code>, <code>align</code></td><td>Optional per-line style. Missing → the request-level value → the <code>config.py</code> default.</td></tr>
+    </table>
+  </div>
+
+  <h4>How fields combine</h4>
+  <div class="card">
+    <table>
+      <tr><th>You send</th><th>What happens</th></tr>
+      <tr><td><code>message</code> or <code>lines</code></td><td>Replaces the text layout (template) and saves it.</td></tr>
+      <tr><td>only <code>font</code>/<code>size</code>/<code>bold</code>/<code>align</code></td><td>Restyles every current line.</td></tr>
+      <tr><td>only values (<code>bill</code>, <code>amount</code>, …)</td><td>Keeps the layout; fills the new values into text and URL.</td></tr>
+      <tr><td><code>url</code></td><td>Replaces the QR template.</td></tr>
+      <tr><td><code>orientation</code> / <code>border</code> / <code>border_width</code></td><td>Changes the layout and keeps it for later requests.</td></tr>
+      <tr><td>a <code>{name}</code> with no value</td><td>Left as written, e.g. <code>{name}</code> appears on screen.</td></tr>
+    </table>
+    <p class="pill">Values are merged with stored ones. Lines that fit the width are shown exactly as sent (spacing kept); longer lines are word-wrapped.</p>
+  </div>
+
+  <h4>Response <span class="tag s200">200</span></h4>
+  <p>Sent immediately; the panel then refreshes (~8 s). Real response for the template request in the Quick start:</p>
+  <div class="codebox"><pre>{
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;note&quot;: &quot;screen refreshes in about 8 seconds&quot;,
+  &quot;url&quot;: &quot;https://wa.me/91XXXXXXXXXX?text=Bill%201234&quot;,
+  &quot;url_template&quot;: &quot;https://wa.me/91XXXXXXXXXX?text=Bill%20{bill}&quot;,
+  &quot;lines&quot;: [
+    {&quot;text&quot;: &quot;Bill No: {bill}&quot;, &quot;font&quot;: &quot;courier&quot;, &quot;size&quot;: 20, &quot;bold&quot;: false, &quot;align&quot;: &quot;center&quot;},
+    {&quot;text&quot;: &quot;Scan to receive&quot;, &quot;font&quot;: &quot;courier&quot;, &quot;size&quot;: 20, &quot;bold&quot;: false, &quot;align&quot;: &quot;center&quot;},
+    {&quot;text&quot;: &quot;your bill on&quot;, &quot;font&quot;: &quot;courier&quot;, &quot;size&quot;: 20, &quot;bold&quot;: false, &quot;align&quot;: &quot;center&quot;},
+    {&quot;text&quot;: &quot;WhatsApp&quot;, &quot;font&quot;: &quot;courier&quot;, &quot;size&quot;: 20, &quot;bold&quot;: false, &quot;align&quot;: &quot;center&quot;}
+  ],
+  &quot;values&quot;: {&quot;bill&quot;: &quot;1234&quot;},
+  &quot;layout&quot;: {&quot;orientation&quot;: &quot;portrait&quot;, &quot;border&quot;: true, &quot;border_width&quot;: 3},
+  &quot;screen_text&quot;: [&quot;Bill No: 1234&quot;, &quot;Scan to receive&quot;, &quot;your bill on&quot;, &quot;WhatsApp&quot;],
+  &quot;ip&quot;: &quot;192.168.31.65&quot;,
+  &quot;fonts&quot;: {&quot;courier&quot;: [8, 12, 16, 20, 24, 32, 40, 48], &quot;basic&quot;: [8, 16, 24, 32, 40, 48]}
+}</pre></div>
+  <div class="card">
+    <table>
+      <tr><th>Field</th><th>Description</th></tr>
+      <tr><td><code>status</code>, <code>note</code></td><td><code>"ok"</code> and a reminder that the screen is refreshing (POST only)</td></tr>
+      <tr><td><code>url</code></td><td>QR content actually shown (placeholders filled)</td></tr>
+      <tr><td><code>url_template</code></td><td>QR content as stored</td></tr>
+      <tr><td><code>lines</code></td><td>Text template with styles, as stored</td></tr>
+      <tr><td><code>values</code></td><td>All current placeholder values</td></tr>
+      <tr><td><code>layout</code></td><td>Orientation and border: <code>{"orientation": "portrait", "border": true, "border_width": 3}</code></td></tr>
+      <tr><td><code>screen_text</code></td><td>Rows actually on screen, after filling and word-wrap</td></tr>
+      <tr><td><code>ip</code></td><td>Board IP address</td></tr>
+      <tr><td><code>fonts</code></td><td>Available fonts and pixel sizes</td></tr>
+    </table>
+  </div>
+
+  <h4>Errors <span class="tag s4xx">4xx</span></h4>
+  <p>Body: <code>{"status": "error", "error": "&lt;reason&gt;"}</code>. On any error the screen is <b>not</b> changed.</p>
+  <div class="card">
+    <table>
+      <tr><th>Status</th><th>Cause</th><th>Example <code>error</code></th></tr>
+      <tr><td><span class="tag s4xx">400</span></td><td>Bad value</td><td><code>request: size must be between 8 and 48</code><br><code>request: font must be "courier" or "basic"</code><br><code>lines[0] needs a "text"</code><br><code>orientation must be one of: portrait, landscape, portrait_flipped, landscape_flipped</code><br><code>border_width must be between 0 and 10</code><br><code>body is not valid JSON</code></td></tr>
+      <tr><td><span class="tag s4xx">400</span></td><td>Doesn't fit</td><td><code>text is too big to leave room for a scannable QR code - use a smaller size or fewer lines</code><br><code>text is too big for landscape next to a scannable QR code - ...</code><br><code>too many lines (max 12 after wrapping) - ...</code><br><code>url too long after filling placeholders (max 200 characters)</code></td></tr>
+      <tr><td><span class="tag s4xx">401</span></td><td>API key</td><td><code>missing or wrong X-API-Key header</code></td></tr>
+      <tr><td><span class="tag s4xx">404</span></td><td>Unknown path</td><td><code>use GET / or POST /qr</code></td></tr>
+      <tr><td><span class="tag s4xx">405</span></td><td>GET on /qr</td><td><code>use POST /qr</code></td></tr>
+    </table>
+  </div>
+
+  <h3><span class="tag get">GET</span> /</h3>
+  <p>Returns the same fields as a POST response, without <code>status</code>/<code>note</code>. Use it to check the board is alive and to see the stored template.</p>
+</section>
+
+<!-- ================= SENDING ================= -->
+<section id="send">
+  <h2>Sending requests</h2>
+  <p class="sub">The same request — <code>{"bill":"1235"}</code> — in every tool. Replace the IP with yours.</p>
+
+  <div class="tabs" data-group="tool">
+    <div class="tabbar">
+      <button data-tab="ps" class="on">PowerShell</button><button data-tab="cmd">Windows cmd</button><button data-tab="curl">Linux / macOS</button><button data-tab="cli">send_qr.py</button><button data-tab="py">Python code</button><button data-tab="pm">Postman</button>
+    </div>
+    <div class="tabpanel on" data-panel="ps">
+      <div class="codebox"><pre>Invoke-RestMethod -Uri http://192.168.31.65/qr -Method Post -ContentType "application/json" -Body '{"bill":"1235"}'
+
+<span class="c"># read the current state</span>
+Invoke-RestMethod -Uri http://192.168.31.65/
+
+<span class="c"># shorter: store the address once</span>
+$d = "http://192.168.31.65/qr"
+Invoke-RestMethod -Uri $d -Method Post -ContentType "application/json" -Body '{"bill":"1236"}'</pre></div>
+      <div class="warn">In PowerShell, <code>curl</code> is a different command and fails with <i>Cannot bind parameter 'Headers'</i>. Use <code>Invoke-RestMethod</code>, or <code>curl.exe</code>.</div>
+    </div>
+    <div class="tabpanel" data-panel="cmd">
+      <div class="codebox"><pre>curl -X POST http://192.168.31.65/qr -H "Content-Type: application/json" -d "{\"bill\":\"1235\"}"
+
+curl http://192.168.31.65/</pre></div>
+      <p class="pill">In cmd, double quotes inside the JSON must be written as <code>\"</code>.</p>
+    </div>
+    <div class="tabpanel" data-panel="curl">
+      <div class="codebox"><pre>curl -X POST http://192.168.31.65/qr -H "Content-Type: application/json" -d '{"bill":"1235"}'
+
+curl http://192.168.31.65/
+
+<span class="c"># pretty-print the reply</span>
+curl -s http://192.168.31.65/ | python3 -m json.tool
+
+<span class="c"># send a JSON file</span>
+curl -X POST http://192.168.31.65/qr -H "Content-Type: application/json" -d @request.json</pre></div>
+    </div>
+    <div class="tabpanel" data-panel="cli">
+      <p>Included command-line client (Windows: <code>py</code>, Linux: <code>python3</code>). Default host is <code>epaper.local</code>; add <code>--host 192.168.31.65</code> if needed.</p>
+      <div class="codebox"><pre>py send_qr.py --bill 1235
+py send_qr.py --url "https://wa.me/91XXXXXXXXXX?text=Bill%20{bill}" -m "Bill No: {bill}\nScan to receive" --bill 1234
+py send_qr.py --line "BILL {bill}" --line "Scan me" --size 24 --bold
+py send_qr.py --var amount=450 --var name=Arun
+py send_qr.py --font basic --size 16 --align left
+py send_qr.py --orientation landscape
+py send_qr.py --no-border
+py send_qr.py --border-width 6
+py send_qr.py --json "{\"lines\":[{\"text\":\"BILL {bill}\",\"size\":32,\"bold\":true}]}"
+py send_qr.py --status
+py send_qr.py -h</pre></div>
+      <table>
+        <tr><th>Option</th><th>Sends</th></tr>
+        <tr><td><code>URL</code> / <code>--url</code></td><td><code>url</code></td></tr>
+        <tr><td><code>-m</code> / <code>--message</code></td><td><code>message</code> (<code>\n</code> = new line)</td></tr>
+        <tr><td><code>--line TEXT</code> (repeat)</td><td><code>lines</code></td></tr>
+        <tr><td><code>-b</code> / <code>--bill</code></td><td><code>bill</code></td></tr>
+        <tr><td><code>--var NAME=VALUE</code> (repeat)</td><td>any placeholder value</td></tr>
+        <tr><td><code>--font</code>, <code>--size</code>, <code>--bold</code>/<code>--no-bold</code>, <code>--align</code></td><td>style</td></tr>
+        <tr><td><code>-o</code> / <code>--orientation</code></td><td><code>orientation</code></td></tr>
+        <tr><td><code>--border</code> / <code>--no-border</code>, <code>--border-width PX</code></td><td><code>border</code>, <code>border_width</code></td></tr>
+        <tr><td><code>--json '{...}'</code></td><td>extra raw fields (e.g. per-line styles)</td></tr>
+        <tr><td><code>--host</code>, <code>--key</code>, <code>--status</code></td><td>address, API key, read state</td></tr>
+      </table>
+    </div>
+    <div class="tabpanel" data-panel="py">
+      <p>For your billing software — standard library only:</p>
+      <div class="codebox"><pre>import json, urllib.request
+
+DISPLAY = "http://192.168.31.65"
+
+def update_display(**fields):
+    req = urllib.request.Request(DISPLAY + "/qr",
+            data=json.dumps(fields).encode(),
+            headers={"Content-Type": "application/json"}, method="POST")
+    with urllib.request.urlopen(req, timeout=15) as r:
+        return json.load(r)
+
+<span class="c"># once at startup</span>
+update_display(url="https://wa.me/91XXXXXXXXXX?text=Bill%20{bill}",
+               message="Bill No: {bill}\nScan to receive\nyour bill on\nWhatsApp")
+
+<span class="c"># for every bill</span>
+reply = update_display(bill="1235")
+print(reply["screen_text"])</pre></div>
+      <p class="pill">With the <code>requests</code> library: <code>requests.post(DISPLAY + "/qr", json={"bill": "1235"})</code>.</p>
+    </div>
+    <div class="tabpanel" data-panel="pm">
+      <ol>
+        <li>Method <b>POST</b>, URL <code>http://192.168.31.65/qr</code></li>
+        <li><b>Body</b> tab → <b>raw</b> → <b>JSON</b></li>
+        <li>Paste a request, e.g. <code>{"bill": "1235"}</code> → <b>Send</b></li>
+        <li>If you set <code>API_KEY</code>: <b>Headers</b> tab → <code>X-API-Key</code> = your key</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ================= EXAMPLES ================= -->
+<section id="examples">
+  <h2>Examples</h2>
+  <p class="sub">Request bodies with the screen each one produces. Send them with any tool above. They are meant to be sent in order — layout settings such as orientation and border carry over to the next request. Previews are rendered by the board's own drawing code (the <i>basic</i> font is approximated). Replace <code>91XXXXXXXXXX</code> with your WhatsApp number (country code + number).</p>
+
+    <div class="card example">
+    <div>
+      <h4>1 · Change only the QR link</h4>
+      <p class="why">Keeps the current text; the QR now opens your WhatsApp chat (put your own number).</p>
+      <div class="codebox"><pre>{
+  &quot;url&quot;: &quot;https://wa.me/91XXXXXXXXXX&quot;
+}</pre></div>
+    </div>
+    <img src="data:image/png;base64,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" alt="Screen preview for: 1 · Change only the QR link">
+  </div>
+  <div class="card example">
+    <div>
+      <h4>2 · Set up a bill template</h4>
+      <p class="why">Do this once. {bill} appears in the text and in the WhatsApp message.</p>
+      <div class="codebox"><pre>{
+  &quot;url&quot;: &quot;https://wa.me/91XXXXXXXXXX?text=Bill%20{bill}&quot;,
+  &quot;message&quot;: &quot;Bill No: {bill}\nScan to receive\nyour bill on\nWhatsApp&quot;,
+  &quot;bill&quot;: &quot;1234&quot;
+}</pre></div>
+    </div>
+    <img src="data:image/png;base64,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" alt="Screen preview for: 2 · Set up a bill template">
+  </div>
+  <div class="card example">
+    <div>
+      <h4>3 · Next customer — just the number</h4>
+      <p class="why">Text and QR link both update from the saved template.</p>
+      <div class="codebox"><pre>{
+  &quot;bill&quot;: &quot;1235&quot;
+}</pre></div>
+    </div>
+    <img src="data:image/png;base64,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" alt="Screen preview for: 3 · Next customer — just the number">
+  </div>
+  <div class="card example">
+    <div>
+      <h4>4 · Several placeholders</h4>
+      <p class="why">Any field name works as a placeholder value; numbers are fine.</p>
+      <div class="codebox"><pre>{
+  &quot;message&quot;: &quot;Bill {bill}\nAmount Rs {amount}\nThank you, {name}!&quot;,
+  &quot;bill&quot;: &quot;1236&quot;,
+  &quot;amount&quot;: &quot;450&quot;,
+  &quot;name&quot;: &quot;Arun&quot;
+}</pre></div>
+    </div>
+    <img src="data:image/png;base64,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" alt="Screen preview for: 4 · Several placeholders">
+  </div>
+  <div class="card example">
+    <div>
+      <h4>5 · Big bold heading, smaller text</h4>
+      <p class="why">Per-line styles with lines.</p>
+      <div class="codebox"><pre>{
+  &quot;lines&quot;: [
+    {&quot;text&quot;: &quot;BILL #{bill}&quot;, &quot;size&quot;: 32, &quot;bold&quot;: true},
+    {&quot;text&quot;: &quot;Scan to receive your&quot;, &quot;size&quot;: 16},
+    {&quot;text&quot;: &quot;bill on WhatsApp&quot;, &quot;size&quot;: 16}
+  ],
+  &quot;bill&quot;: &quot;1237&quot;
+}</pre></div>
+    </div>
+    <img src="data:image/png;base64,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" alt="Screen preview for: 5 · Big bold heading, smaller text">
+  </div>
+  <div class="card example">
+    <div>
+      <h4>6 · Restyle everything</h4>
+      <p class="why">Style fields without message/lines restyle the current text.</p>
+      <div class="codebox"><pre>{
+  &quot;font&quot;: &quot;basic&quot;,
+  &quot;size&quot;: 16
+}</pre></div>
+    </div>
+    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPAAAAFoCAAAAABMfCnUAAAYcklEQVR4AeXBC3JbWaIkMOT+F52Tsnxs3cfipyx3T0cQSL2X1HtJxfuoVLyPSsX7qFSodxAqFeodhEqFegehUqHeQahUqHcQKhXqHYRKhXoHoVKh3kGoVKh3ECoV6h2ESoV6B6FSod5BqFSodxAqFeodhEqFegehUqHeQahUqHcQKhXqHYRKhXoHoVKh3kGoVKh3ECoV6h2ESoV6B6FSod5BqFSoF8RP9VP8UD/ED/VT/FAPhIb6Iaa+CPVFqF/ih3pNqFSoF8RP9VP8UD/ED/VT/FAPhIb6Iaa+CPVFqF/ih3pNqFSol4QS6qdQv4T6ItQDoaF+CfVLaKifQkP9FBrqNaFSoV4SSqifQv0S6otQD4SG+iXUL6GhfgoN9VNoqNeESoV6SfxQv4T6JdQXoe6KX+qnUF+Eugj1RajXhEqFekn8UL+E+iXUF6Huil/qp1BfhLoI9UWo14RKhXpJKKF+CvVLqC9CPRAa6pdQX4T6ItQXoV4VKhXqJaGE+inUL6G+CPVAaKhfQn0R6otQX4R6VahUqJeEEuqnUL+EEuqHUEL9g/ilfgr1S6j/I9QvoV4VKhXqJaGE+inUL6GE+iGUUP8gfqmfQv0S6v8I9UuoV4VKhXpB/FQ/xQ/1Q/xSE7/UPwoN9UP8Uj/ED/VTTH0R6lWhUqFeED/VT/FD/RC/1MQv9Y9CQ/0Qv9QP8UP9FFNfhHpVqFSo/w9CQ/23hEqF+v8gNNR/S6hUqHcQKhXqHYRKhXoHoVKh3kGoVKh3ECoV6h2ESoX6lvhQ/+NCpUJ9S3yo/3GhUqG+JSrqb4n6DwiVCvUtUVF/S9R/QKhUqG+K+i0+1G9BfYpP9c/iU/0W1DeFSoX6pqjf4kP9FtSn+FT/LD7Vb0F9U6hUqG+LOqL+r6gjiqh/FvVVFFHfEioV6tuijqj/K+qIIuqfRX0VRdS3hEqF+paoqCPqq/hQRxRR/yyKqE9RRH1LqFSob4mKOqK+ig91RBH1z6KI+hRF1LeESoX6lvhQR3yoIz7Vh6CIuieo34L6plCpUN8SH+qID3XEp/oQFFH3BPVbUN8UKhXqHYRKhXoHoVKh3kGoVKh3ECoV6h2ESoV6B6FSod5BqFSodxAqFeo/JOp/RqhUqP+QqP8ZoVKh3kGoVKh3ECoV6h/Fp/oUH+qID3XEhzqCOoIi6lN8qH8WVFBHUJ+CCupTfKp/FCoV6h/Fp/oUH+qID3XEhzqCOoIi6lN8qH8WVFBHUJ+CCupTfKp/FCoV6o6o3+JDHVFfxYf6Leq3KKI+xYe6JyrqiCLqUxRRR9RdoVKh7oj6LT7UEfVVfKjfon6LIupTfKh7oqKOKKI+RRF1RN0VKhXqjqjfor6K+irqKuqroI6oR6KijiiiPkURdUTdFSoV6o6o36K+ivoq6irqq6COqEeioo4ooj5FEXVE3RUqFeofxYf6LagjPtRvQR3xoX4L6reg7ov6Kqjf4kN9ig91R6hUqH8UH+q3oI74UL8FdcSH+i2o34K6L+qroH6LD/UpPtQdoVKh/kdF/TWhUqH+R0X9NaFSof4nBfXXhEqF+p8U1F8TKhXqHYRKhXoHoVKh3kGoVKh3ECoV6huCuor6LajfgvqvC5UK9Q1BXUX9FtRvQf3XhUqF+paox6K+ivqvC5UK9S1Rj0V9FfVfFyoV6lviQx1BfRX1VdQjQX2KT/VNoVKhviU+1BHUV1FfRT0S1Kf4VN8UKhXqW6KIOqK+ivoq6r4ooj5FEfUtoVKhviWKqCPqq6ivou6LIupTFFHfEioV6luiiDqivor6Kuq+KKI+RRH1LaFSob4liqgj6quor6LuiyLqUxRR3xIqFeob4lMd8aGO+FBHfKj7gvoUFFHfEioV6hviUx3xoY74UEd8qPuC+hQUUd8SKhXqHYRKhXoHoVKh3kGoVKh3ECoV6h2ESoV6B6FSod5BqFSodxAqFeoPBBXUh6C+I6j/mFCpUH8gqKA+BPUdQf3HhEqF+gNRH6I+RT0S9VjUf0yoVKg/EPUh6lPUI1GPRf3HhEqF+gNRUVGf4kP9FtSn+FS/BXVERX2KT/UpPtUfCpUK9QeioqI+xYf6LahP8al+C+qIivoUn+pTfKo/FCoV6g9ERUV9iiLqt6gj6irqt/hQRxRRn6KI+iOhUqH+QFRU1Kcoon6LOqKuon6LD3VEEfUpiqg/EioV6g9ERUV9iiLqU3yoI4qo36I+RX2I+hRF1Kcoov5IqFSoPxAVFfUpiqhP8aGOKKJ+i/oU9SHqUxRRn6KI+iOhUqH+SFTUp/hQUZ/iUx1BHUEdQQX1KT7UER/qD4VKhfojUVGf4kNFfYpPdQR1BHUEFdSn+FBHfKg/FCoV6n9S1FdR3xAqFep/UtRXUd8QKhXqf1B8qCM+1B8LlQr1Pyg+1BEf6o+FSoV6B6FSod5BqFSodxAqFeodhEqFegehUqHeQahUqHcQKhXqHYRKhXoHoVKh3kGoVKh3ECoV6h2ESoV6B6FSod5BqFSodxAqFeodhEqFegehUqHeQahUqHcQKhXqHYRKhXosnqojbtXE1MTURRw1cdTEU/VEqFSox+KpOuJWTUxNTF3EURNHTTxVT4RKhXosnqojbtXE1MTURRw1cdTEU/VEqFSox+KpOuJWTUxNTF3EURNHTTxVT4RKhXosnqojbtXE1MTURRw1cdTEU/VEqFSox2Lqjpg64qIu4qiJqSOmbsXUHTH1RKhUqMdi6o6YOuKiLuKoiakjpm7F1B0x9USoVKjHYuqOmDrioi7iqImpI6ZuxdQdMfVEqFSox2Lqjpg64qIu4qiJqSOmbsXUHTH1RKhUqMdi6o6YOuKiLuKoiakjpm7F1B0x9USoVKjHYmrioiamJo6aOGriom7FURcxNXFRE1NPhEqFeiymJi5qYmriqImjJi7qVhx1EVMTFzUx9USoVKjHYmrioiamJo6aOGriom7FURcxNXFRE1NPhEqFeiymJi5qYmriqImjJi7qVhx1EVMTFzUx9USoVKjHYmrioiamJo6aOGriom7FURcxNXFRE1NPhEqFeiymJi5qYmriom7F1BFHTUwdMTUxNXFRE1NPhEqFeiymJi5qYmriom7F1BFHTUwdMTUxNXFRE1NPhEqFeiymJi5qYmriom7F1BFHTUwdMTUxNXFRE1NPhEqFeiymJi5qYmriom7F1BFHTUwdMTUxNXFRE1NPhEqFeiymJi5qYmriom7F1BFHTUwdMTUxNXFRE1NPhEqFeiymJi5qYmpiauKoiTvqiKmJqYuYmrioiaknQqVCPRZTExc1MTUxNXHUxB11xNTE1EVMTVzUxNQToVKhHoupiYuamJqYmjhq4o46Ympi6iKmJi5qYuqJUKlQj8XUxEVNTE1MTRw1cUcdMTUxdRFTExc1MfVEqFSox2Jq4qImpiamJo6auKOOmJqYuoipiYuamHoiVCrUYzF1R0xNXNTE1B1x1BEXNTF1R0w9ESoV6rGYuiOmJi5qYuqOOOqIi5qYuiOmngiVCvVYTN0RUxMXNTF1Rxx1xEVNTN0RU0+ESoV6LKbuiKmJi5qYuiOOOuKiJqbuiKknQqVCPRZTd8TUxEVNTN0RRx1xURNTd8TUE6FSoR6Lp2piamJqYmpiamJqYmpiamJqYmriqXoiVCrUY/FUTUxNTE1MTUxNTE1MTUxNTE1MTTxVT4RKhXosnqqJqYmpiamJqYmpiamJqYmpiamJp+qJUKlQj8VTNTE1MTUxNTE1MTUxNTE1MTUxNfFUPREqFeqxeKompiamJqYmpiamJqYmpiamJqYmnqonQqVC/R1xUXfE1MQj9TeFSoX6O+Ki7oipiUfqbwqVCvV3xEXdEVMTj9TfFCoV6u+Ii7ojpiYeqb8pVCrU3xEXdUdMTTxSf1OoVKjHYmrijrqIqYmLuhVHHXHUxB31slCpUI/F1MQddRFTExd1K4464qiJO+ploVKhHoupiTvqIqYmLupWHHXEURN31MtCpUI9FlMTd9RFTE1c1K046oijJu6ol4VKhXospibuqIuYmrioW3HUEUdN3FEvC5UK9Vgc9UjcqomjJo46YmriqCOOmjhqYuqJUKlQj8VRj8Stmjhq4qgjpiaOOuKoiaMmpp4IlQr1WBz1SNyqiaMmjjpiauKoI46aOGpi6olQqVCPxVGPxK2aOGriqCOmJo464qiJoyamngiVCvVYHPVI3KqJoyaOOmJq4qgjjpo4amLqiVCpUC+IqYs4auKoiamJi5qYuhVTd8TUxFGvCJUK9YKYuoijJo6amJq4qImpWzF1R0xNHPWKUKlQL4ipizhq4qiJqYmLmpi6FVN3xNTEUa8IlQr1gpi6iKMmjpqYmrioialbMXVHTE0c9YpQqVAviKmLOGriqImpiYuamLoVU3fE1MRRrwiVCvWCuKhbMTUxdcTUxK36F+KiJqaeCJUK9YK4qFsxNTF1xNTErfoX4qImpp4IlQr1grioWzE1MXXE1MSt+hfioiamngiVCvWCuKhbMTUxdcTUxK36F+KiJqaeCJUK9YK4qFsxNTF1xNTErfoX4qImpp4IlQr1gpiaeKTuiIs64pG6iKP+nVCpUC+IqYlH6o64qCMeqYs46t8JlQr1gpiaeKTuiIs64pG6iKP+nVCpUC+IqYlH6o64qCMeqYs46t8JlQr1gpiaeKTuiIs64pG6iKP+nVCpUI/F1MRFHTE1MTUxNTE1MTVx1B1xqy7iqCdCpUI9FlMTF3XE1MTUxNTE1MTUxFF3xK26iKOeCJUK9VhMTVzUEVMTUxNTE1MTUxNH3RG36iKOeiJUKtRjMTVxUUdMTUxNTE1MTUxNHHVH3KqLOOqJUKlQj8XUxEUdMTUxNTE1MTUxNXHUHXGrLuKoJ0KlQj0WU0dMTdyqiakjpiaOmpiaOOoinqpXhEqFeiymjpiauFUTU0dMTRw1MTVx1EU8Va8IlQr1WEwdMTVxqyamjpiaOGpiauKoi3iqXhEqFeqxmDpiauJWTUwdMTVx1MTUxFEX8VS9IlQq1GMxdcTUxK2amDpiauKoiamJoy7iqXpFqFSoV8XUEVO34qgjjjpi6oiLmrioiaNeFioV6lUxdcTUrTjqiKOOmDrioiYuauKol4VKhXpVTB0xdSuOOuKoI6aOuKiJi5o46mWhUqFeFVNHTN2Ko4446oipIy5q4qImjnpZqFSoV8XUEVO34qgjjjpi6oiLmrioiaNeFioV6gUxNTE1cdTE1K24VRcxdRFHTRx1EVNPhEqFekFMTUxNHDUxdStu1UVMXcRRE0ddxNQToVKhXhBTE1MTR01M3YpbdRFTF3HUxFEXMfVEqFSoF8TUxNTEURNTt+JWXcTURRw1cdRFTD0RKhXqBTE1MTVx1MTUrbhVFzF1EUdNHHURU0+ESoV6QVzUIzE1MXURUxdxqyYuauKol4VKhXpBXNQjMTUxdRFTF3GrJi5q4qiXhUqFekFc1CMxNTF1EVMXcasmLmriqJeFSoV6QVzUIzE1MXURUxdxqyYuauKol4VKhXpBXNQjMTUxdRFTF3GrJi5q4qiXhUqFeizuqImLOuKoiYuamDpi6oipI46aOOoVoVKhHos7auKijjhq4qImpo6YOmLqiKMmjnpFqFSox+KOmrioI46auKiJqSOmjpg64qiJo14RKhXqsbijJi7qiKMmLmpi6oipI6aOOGriqFeESoV6LO6oiYs64qiJi5qYOmLqiKkjjpo46hWhUqFeFVNHTN0RU7di6lZc1MTUxB31ilCpUK+KqSOm7oipWzF1Ky5qYmrijnpFqFSoV8XUEVN3xNStmLoVFzUxNXFHvSJUKtSrYuqIqTti6lZM3YqLmpiauKNeESoV6lUxdcTUHTF1K6ZuxUVNTE3cUa8IlQr1WBw18ZqamJqYuoijJqYmpm7FURNHPREqFeqxOGriNTUxNTF1EUdNTE1M3YqjJo56IlQq1GNx1MRramJqYuoijpqYmpi6FUdNHPVEqFSox+KoidfUxNTE1EUcNTE1MXUrjpo46olQqVCPxVETr6mJqYmpizhqYmpi6lYcNXHUE6FSoR6LqVsxNTE18S/UEa+piakjpp4IlQr1WEzdiqmJqYl/oY54TU1MHTH1RKhUqMdi6lZMTUxN/At1xGtqYuqIqSdCpUI9FlO3YmpiauJfqCNeUxNTR0w9ESoV6rGYuhVTE1MT/0Id8ZqamDpi6olQqVCPxdQRUxO36lYcdRFHTUxdxNStOOoVoVKhHoupI6YmbtWtOOoijpqYuoipW3HUK0KlQj0WU0dMTdyqW3HURRw1MXURU7fiqFeESoV6LKaOmJq4VbfiqIs4amLqIqZuxVGvCJUK9VhMHTE1catuxVEXcdTE1EVM3YqjXhEqFeqxmHpNPFITUxP/Qh1xq54IlQr1WEy9Jh6piamJf6GOuFVPhEqFeiymXhOP1MTUxL9QR9yqJ0KlQj0WU6+JR2piauJfqCNu1ROhUqEei6nXxCM1MTXxL9QRt+qJUKlQj8XUxCN1xNTE1EVMHXGrJu6oi5h6IlQq1GMxNfFIHTE1MXURU0fcqok76iKmngiVCvVYTE08UkdMTUxdxNQRt2rijrqIqSdCpUI9FlMTj9QRUxNTFzF1xK2auKMuYuqJUKlQj8XUxCN1xNTE1EVMHXGrJu6oi5h6IlQq1N8RFzVx1EVMHTE1MTUxdRFTExf1RKhUqL8jLmriqIuYOmJqYmpi6iKmJi7qiVCpUH9HXNTEURcxdcTUxNTE1EVMTVzUE6FSof6OuKiJoy5i6oipiamJqYuYmrioJ0KlQv0dcVETR13E1BFTE1MTUxcxNXFRT4RKhXosnqpbMXURUxNTt+KiJqYmpiamXhYqFeqxeKpuxdRFTE1M3YqLmpiamJqYelmoVKjH4qm6FVMXMTUxdSsuamJqYmpi6mWhUqEei6fqVkxdxNTE1K24qImpiamJqZeFSoV6LJ6qWzF1EVMTU7fioiamJqYmpl4WKhXqsZi6I6YmLmpi6oipiaPuiKmLuKiXhUqFeiym7oipiYuamDpiauKoO2LqIi7qZaFSoR6LqTtiauKiJqaOmJo46o6YuoiLelmoVKjHYuqOmJq4qImpI6Ymjrojpi7iol4WKhXqsZi6I6YmLmpi6oipiaPuiKmLuKiXhUqFeiymJi5qYmriVh0xNTF1xK2aeKQmpl4RKhXqsZiauKiJqYlbdcTUxNQRt2rikZqYekWoVKjHYmrioiamJm7VEVMTU0fcqolHamLqFaFSoR6LqYmLmpiauFVHTE1MHXGrJh6pialXhEqFeiymJi5qYmriVh0xNTF1xK2aeKQmpl4RKhXqsZiauKiJqYk76oipiaNuxUUdcdQRU0+ESoV6LKYmLmpiauKOOmJq4qhbcVFHHHXE1BOhUqEei6mJi5qYmrijjpiaOOpWXNQRRx0x9USoVKjHYmrioiamJu6oI6YmjroVF3XEUUdMPREqFeqxmJq4qImpiTvqiKmJo27FRR1x1BFTT4RKhXospiYuamJq4qiLmJo4amJq4qgjpiaOOmLqZaFSoR6LqYmLmpiaOOoipiaOmpiaOOqIqYmjjph6WahUqMdiauKiJqYmjrqIqYmjJqYmjjpiauKoI6ZeFioV6rGYmrioiamJoy5iauKoiamJo46YmjjqiKmXhUqFeiymJi5qYmriqIuYmjhqYmriqCOmJo46YuploVKhHoupO2LqIqZuxdQRU0dMTUzdiqmJqZeFSoV6LKbuiKmLmLoVU0dMHTE1MXUrpiamXhYqFeqxmLojpi5i6lZMHTF1xNTE1K2Ymph6WahUqMdi6o6YuoipWzF1xNQRUxNTt2JqYuploVKhHoupO2LqIqZuxdQRU0dMTUzdiqmJqZeFSoV6LJ6qiakjjjriqIu4qImpiaMuYuoVoVKhHounamLqiKOOOOoiLmpiauKoi5h6RahUqMfiqZqYOuKoI466iIuamJo46iKmXhEqFeqxeKompo446oijLuKiJqYmjrqIqVeESoV6LJ6qiakjjjriqIu4qImpiaMuYuoVoVKh3kGoVKh3ECoV6h2ESoV6B6FSod5BqFSodxAqFeodhEqFegehUqHeQahUqHcQKhXqHYRKhXoHoVKh3kGoVKh3ECoV6h2ESoV6B6FSod5BqFSodxAqFeodhEqFegehUqHeQahUqHcQKhXqHYRKhXoHoVKh3kGoVKh3ECoV6h2ESoV6B6FSod5BqFSodxAqFeodhEqFegehUqHeQahUqHcQKhXqHYRKhXoHoVKh3kGoVKh3ECoV6h2ESoV6B6FSod5BqFSodxAqFeodhEqFegehUqHeQahUvI9KxfuoVLyPSr2X1Hv5f4tRhKboAZXiAAAAAElFTkSuQmCC" alt="Screen preview for: 6 · Restyle everything">
+  </div>
+  <div class="card example landscape">
+    <div>
+      <h4>7 · Landscape</h4>
+      <p class="why">Text on the left, QR on the right. Shown here as it reads when the display is turned sideways.</p>
+      <div class="codebox"><pre>{
+  &quot;orientation&quot;: &quot;landscape&quot;,
+  &quot;lines&quot;: [
+    {&quot;text&quot;: &quot;BILL&quot;, &quot;size&quot;: 24, &quot;bold&quot;: true},
+    {&quot;text&quot;: &quot;#{bill}&quot;, &quot;size&quot;: 32, &quot;bold&quot;: true},
+    {&quot;text&quot;: &quot;Scan to get it&quot;, &quot;size&quot;: 16},
+    {&quot;text&quot;: &quot;on WhatsApp&quot;, &quot;size&quot;: 16}
+  ],
+  &quot;bill&quot;: &quot;1238&quot;
+}</pre></div>
+    </div>
+    <img class="land" src="data:image/png;base64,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" alt="Screen preview for: 7 · Landscape">
+  </div>
+  <div class="card example landscape">
+    <div>
+      <h4>8 · Landscape without border</h4>
+      <p class="why">border: false removes the frame and gives the content more room.</p>
+      <div class="codebox"><pre>{
+  &quot;border&quot;: false,
+  &quot;message&quot;: &quot;Bill No: {bill}\nScan to receive\nyour bill&quot;,
+  &quot;size&quot;: 16
+}</pre></div>
+    </div>
+    <img class="land" src="data:image/png;base64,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" alt="Screen preview for: 8 · Landscape without border">
+  </div>
+  <div class="card example">
+    <div>
+      <h4>9 · Portrait with a thick border</h4>
+      <p class="why">border_width 1-10 sets the thickness and turns the border on.</p>
+      <div class="codebox"><pre>{
+  &quot;orientation&quot;: &quot;portrait&quot;,
+  &quot;border_width&quot;: 7,
+  &quot;message&quot;: &quot;Bill No: {bill}\nScan to receive\nyour bill on\nWhatsApp&quot;,
+  &quot;size&quot;: 20
+}</pre></div>
+    </div>
+    <img src="data:image/png;base64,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" alt="Screen preview for: 9 · Portrait with a thick border">
+  </div>
+  <div class="card example">
+    <div>
+      <h4>10 · UPI payment QR</h4>
+      <p class="why">Customers pay with any UPI app. Put your own UPI ID after pa= and your shop name after pn=.</p>
+      <div class="codebox"><pre>{
+  &quot;orientation&quot;: &quot;portrait&quot;,
+  &quot;border&quot;: true,
+  &quot;border_width&quot;: 3,
+  &quot;url&quot;: &quot;upi://pay?pa=yourshop@upi&amp;pn=My%20Store&amp;am={amount}&amp;cu=INR&amp;tn=Bill%20{bill}&quot;,
+  &quot;lines&quot;: [
+    {&quot;text&quot;: &quot;PAY Rs {amount}&quot;, &quot;size&quot;: 32, &quot;bold&quot;: true},
+    {&quot;text&quot;: &quot;Bill {bill}&quot;, &quot;size&quot;: 20},
+    {&quot;text&quot;: &quot;Scan with any UPI app&quot;, &quot;size&quot;: 12}
+  ],
+  &quot;bill&quot;: &quot;1239&quot;,
+  &quot;amount&quot;: &quot;450&quot;
+}</pre></div>
+    </div>
+    <img src="data:image/png;base64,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OXLMEeYIQxjCkGNu+b55KKaJeSjMEebIMUeYIwxhCEOOueX75qGYJuahMEeYI8ccYY4whCEMOeaW75uHYpqYh8IcYY4cc4Q5whCGMOSYW75vHoppYv4lYcgxv5djCPNVmFsYcsw3xDQx/5Iw5JjfyzGE+SrMLQw55htimph/SRhyzO/lGMJ8FeYWhhzzDTFNzL8kDDnm93IMYb4KcwtDjvmGmCbmofzeHDnmCEOOIQxhCEMYwhCGMIQhDGEeimliHsrvzZFjjjDkGMIQhjCEIQxhCEMYwhDmoZgm5qH83hw55ghDjiEMYQhDGMIQhjCEIQxhHoppYh7K782RY44w5BjCEIYwhCEMYQhDGMIQ5qGYJuahMF+FIQxhCENucwtzC0Nuc8sx5JiHYpqYh8J8FYYwhCEMuc0tzC0Muc0tx5BjHoppYh4K81UYwhCGMOQ2tzC3MOQ2txxDjnkopol5KMxXYQhDGMKQ29zC3MKQ29xyDDnmoZgm5qEw5DaEIQx5NYQ58tUcYcjfm2+IaWIeCkNuQxjCkFdDmCNfzRGG/L35hpgm5qEw5DaEIQx5NYQ58tUcYcjfm2+IaWIeCkNuQxjCkFdDmCNfzRGG/L35hpgm5qEw5DaEIQw5hjDkmF/Lqzny1RxhHoppYh4KQ25DGMKQYwhDjvm1vJojX80R5qGYJuahMOQ2hCEMOYYw5Jhfy6s58tUcYR6KaWIeCkNuQxjCkGMIQ475tbyaI1/NEeahmCbmoTDkNoQhDDmGMLccQ25DXs0tzJHbPBTTxDwUhtyGMIQhxxDmlmPIbciruYU5cpuHYpqYh8KQ2xCGMOQYwtxyDLkNeTW3MEdu81BME/NQGHIbwhCGHEOYW44htyGv5hbmyG0eimliHsr/Kw+OUSQHoCiI6d3/0LWBAzM0C86/RH4NeQx5DGEIQxjymL/CEOZXXkM+GllGPhrya8hjyGMIQxjCkMf8FYYwv/Ia8tHIMvLRkF9DHkMeQxjCEIY85q8whPmV15CPRpaRj4b8GvIY8hjCEIYw5DF/hSHMr7yGfDSyjHw0/xfmEeaV15DXPPKYR/6aR5hXPhpZRj6a/wvzCPPKa8hrHnnMI3/NI8wrH40sIx/N/4V5hHnlNeQ1jzzmkb/mEeaVj0aWkY/m/8I8wrzyGvKaRx7zyF/zCPPKRyPLyAUjy8gFI8vIBSPLyAUjy8gFI8vIBSPLyAUjy8gFI8vIBSPLyAUjy8gFI8vIBSPLyAUjy8gFI8vIBSPLyAUjy8gFI8vIBSPLyAUjy8gFI8vIBSPLyAUjy8gFI8vIBSPLyAUjy8gFI8vIBSPLyAUjy8gFI8vIBSPLyAUjy8gFI8vIBSPLyAUjy8gFI8vIBSPLyAUjy8gFI8vIBSPLyAUjy8gFI8vIBSPLyAUjy8gFI8vIBSPLyAUjy8gFI8vIBSPLyAUjy8gFI8vIBSPLyAUjy8gFI8vIBSPLyAUjy8gFI8vIBSPLyAUjy8gFI8vIBSPLyAUjy8gFI8vIBSPLyAUjy8gFI8vckWXuyDJ3ZLllueUfvifhpqaRyncAAAAASUVORK5CYII=" alt="Screen preview for: 10 · UPI payment QR">
+  </div>
+  <div class="card example">
+    <div>
+      <h4>11 · Receipt layout</h4>
+      <p class="why">Left-aligned rows; spaces are kept so the colons line up.</p>
+      <div class="codebox"><pre>{
+  &quot;lines&quot;: [
+    {&quot;text&quot;: &quot;MY STORE&quot;, &quot;size&quot;: 24, &quot;bold&quot;: true},
+    {&quot;text&quot;: &quot;Bill No : {bill}&quot;, &quot;size&quot;: 16, &quot;align&quot;: &quot;left&quot;},
+    {&quot;text&quot;: &quot;Date    : {date}&quot;, &quot;size&quot;: 16, &quot;align&quot;: &quot;left&quot;},
+    {&quot;text&quot;: &quot;Amount  : Rs {amount}&quot;, &quot;size&quot;: 16, &quot;align&quot;: &quot;left&quot;},
+    {&quot;text&quot;: &quot;Scan for e-bill&quot;, &quot;size&quot;: 16}
+  ],
+  &quot;url&quot;: &quot;https://wa.me/91XXXXXXXXXX?text=Bill%20{bill}&quot;,
+  &quot;bill&quot;: &quot;1240&quot;,
+  &quot;date&quot;: &quot;30-11-2026&quot;,
+  &quot;amount&quot;: &quot;1,250&quot;
+}</pre></div>
+    </div>
+    <img src="data:image/png;base64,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" alt="Screen preview for: 11 · Receipt layout">
+  </div>
+  <div class="card example">
+    <div>
+      <h4>12 · Not a bill: a menu link</h4>
+      <p class="why">Any URL works — menus, reviews, feedback forms.</p>
+      <div class="codebox"><pre>{
+  &quot;url&quot;: &quot;https://example.com/menu&quot;,
+  &quot;lines&quot;: [
+    {&quot;text&quot;: &quot;Welcome!&quot;, &quot;size&quot;: 40, &quot;bold&quot;: true},
+    {&quot;text&quot;: &quot;Scan to see our menu&quot;, &quot;font&quot;: &quot;basic&quot;, &quot;size&quot;: 16}
+  ]
+}</pre></div>
+    </div>
+    <img src="data:image/png;base64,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e2Jq4qompib+m2pi6veFSoW6J6YmrmpiauK/qSamfl+oVKh7YmriqiamJv6bamLq94VKhbonpiauamJq4r+pJqZ+X6hUqHtiauKqJqYm/ptqYur3hUqFuiemJq5qYmriv6kmpn5fqFSoe2Jq4qompiaOOuKoiamJoya+UveESoW6J6YmrmpiauKoI46amJo4auIrdU+oVKh7YmriqiamJo464qiJqYmjJr5S94RKhbonpiauamJq4qgjjpqYmjhq4it1T6hUqHtiauKqJqYmjjriqImpiaMmvlL3hEqFuiemJq5qYmriqCOOmpiaOGriK3VPqFSoe2Jq4qompiamXour+kocNTF1T6hUqHtiauKqJqYmpl6Lq/pKHDUxdU+oVKh7YmriqiamJqZei6v6Shw1MXVPqFSoe2Jq4qompiamXour+kocNTF1T6hUqHtiauKqJqYmpl6Lq/pKHDUxdU+oVKh7YmriqiamJqZei6v6Shw1MXVPqFSoe2LqKzF1xNSvxVETV3XE1D2hUqHuiamvxNQRU78WR01c1RFT94RKhbonpr4SU0dM/VocNXFVR0zdEyoV6p6Y+kpMHTH1a3HUxFUdMXVPqFSoe2LqKzF1xNSvxVETV3XE1D2hUqHuiamvxNQRU78WR01c1RFT94RKhbon7qqJqdfiqCN+T90TKhXqnrirJqZei6OO+D11T6hUqHvirpqYei2OOuL31D2hUqHuibtqYuq1OOqI31P3hEqFuifuqomp1+KoI35P3RMqFeqeuKsmpl6Lo474PXVPqFSodxAqFeodhEqFegehUqHeQahUqHcQKhXqHYRKhXoHoVKh3kGoVKh3ECoV6h2ESoV6B6FSod5BqFSodxAqFeodhEqFegehUqHeQahUqHcQKhXqHYRKhXoHoVKh3kGoVKh3ECoV6h2ESoV6B6FSod5BqFSodxAqFeodhEqFegehUqHeQahUqHcQKhXqHYRKhXoHoVKh3kGoVKh3ECoV6h2ESoV6B6FSod5BqFSodxAqFeodhEqFegehUqHeQahUqHcQKhXqHYRKhXoHoVKh3kGoVKh3ECoV6h2ESoV6B6FSod5BqFSodxAqFeodhEqFegehUqHeQahUqHcQKhXqHYRKhXoHoVKh3kGoVKh3ECoV6h2ESoV6B6FSod5BqFS8j0rF+6hUvI9KvZfUe/l/1ObmiICOEpUAAAAASUVORK5CYII=" alt="Screen preview for: 12 · Not a bill: a menu link">
+  </div>
+  <div class="card example">
+    <div>
+      <h4>13 · QR code only</h4>
+      <p class="why">An empty message removes the text; the QR gets bigger.</p>
+      <div class="codebox"><pre>{
+  &quot;url&quot;: &quot;https://wa.me/91XXXXXXXXXX&quot;,
+  &quot;message&quot;: &quot;&quot;
+}</pre></div>
+    </div>
+    <img src="data:image/png;base64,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" alt="Screen preview for: 13 · QR code only">
+  </div>
+  <h3>Error examples</h3>
+  <div class="grid2">
+    <div class="card"><div class="codebox"><pre>{"size": 60}</pre></div><p><span class="tag s4xx">400</span> <code>request: size must be between 8 and 48</code></p></div>
+    <div class="card"><div class="codebox"><pre>{"orientation": "sideways"}</pre></div><p><span class="tag s4xx">400</span> <code>orientation must be one of: portrait, landscape, portrait_flipped, landscape_flipped</code></p></div>
+    <div class="card"><div class="codebox"><pre>{"border_width": 20}</pre></div><p><span class="tag s4xx">400</span> <code>border_width must be between 0 and 10</code></p></div>
+    <div class="card"><div class="codebox"><pre>{"lines": [{"text": "A VERY LONG TITLE", "size": 48},
+           {"text": "ANOTHER ONE", "size": 48}]}</pre></div><p><span class="tag s4xx">400</span> <code>text is too big to leave room for a scannable QR code - use a smaller size or fewer lines</code></p></div>
+  </div>
+</section>
+
+<!-- ================= HOW ================= -->
+<section id="how">
+  <h2>How it works</h2>
+  <p class="sub">From an HTTP request to pixels on the panel.</p>
+  <div class="flow">
+    <div><b>1 · Receive</b>The board's web server (port 80) reads the request and parses JSON or form data.</div>
+    <div><b>2 · Merge</b>New fields are merged with the saved template, styles and values. Invalid input → 400, nothing changes.</div>
+    <div><b>3 · Fill</b><code>{placeholders}</code> in the URL and text are replaced with values.</div>
+    <div><b>4 · Lay out</b>Each line gets its font and size; long lines wrap. Remaining height goes to the QR.</div>
+    <div><b>5 · Build QR</b><code>qr.py</code> picks the smallest QR version that fits the URL and the best mask.</div>
+    <div><b>6 · Draw</b>Border, text and QR are drawn into a 10,800-byte image in memory.</div>
+    <div><b>7 · Save &amp; reply</b>Template and values are written to <code>state.json</code>; the reply is sent.</div>
+    <div><b>8 · Refresh</b>Panel wakes, shows the image (~8 s, two flashes) and goes back to deep sleep.</div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h4 style="margin-top:0">Image format</h4>
+      <p>240 × 360 pixels, 1 bit each (1 = white, 0 = black), row by row, leftmost pixel in the highest bit: 240 × 360 ÷ 8 = <b>10,800 bytes</b>. This is MicroPython's <code>framebuf.MONO_HLSB</code> format, so standard drawing functions work directly.</p>
+    </div>
+    <div class="card">
+      <h4 style="margin-top:0">Panel refresh sequence</h4>
+      <p>Same as Waveshare's reference code: reset → init → full white refresh → set data mode (<code>0x50 = 0x17</code>) → send image → load GC waveform → refresh → deep sleep. The driver waits while <b>BUSY is LOW</b> (Waveshare's original Arduino driver had this inverted).</p>
+    </div>
+    <div class="card">
+      <h4 style="margin-top:0">Layout rules</h4>
+      <p>Portrait: the content area inside the default border is 224 × 344 px (240 × 360 without a border). Text rows stack at the top; the QR gets the remaining height, drawn with the largest whole-pixel square that fits — at least <code>MIN_QR_SCALE</code> (3 px) so phones can read it. The whole group is centred vertically.</p>
+    </div>
+    <div class="card">
+      <h4 style="margin-top:0">Orientation</h4>
+      <p>The panel itself is always 240 × 360. Portrait layouts are drawn on a 240 × 360 canvas; landscape layouts on a 360 × 240 canvas with the text in a column on the left and the QR on the right. The finished canvas is rotated into the panel's buffer (90°, 270° or 180° for the flipped versions). In landscape the board tries QR sizes from largest down and picks one that keeps the QR at least 60% of the height while breaking as few lines as possible.</p>
+    </div>
+    <div class="card">
+      <h4 style="margin-top:0">Templates &amp; state</h4>
+      <p>The board stores <b>templates</b> (text and URL with <code>{placeholders}</code>), <b>values</b> and the <b>layout</b> (orientation, border) separately in <code>state.json</code>. Every request updates only what it contains, so a billing app can send just the changing values. On power-up the saved state is drawn again.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= LIMITS ================= -->
+<section id="limits">
+  <h2>Fonts, sizes &amp; limits</h2>
+  <div class="grid2">
+    <div class="card">
+      <h4 style="margin-top:0">Characters per line (inside the border)</h4>
+      <table>
+        <tr><th>Size (px)</th><th>courier</th><th>basic</th></tr>
+        <tr><td>8</td><td>44</td><td>28</td></tr>
+        <tr><td>12</td><td>32</td><td>—</td></tr>
+        <tr><td>16</td><td>20</td><td>14</td></tr>
+        <tr><td>20</td><td>16</td><td>—</td></tr>
+        <tr><td>24</td><td>13</td><td>9</td></tr>
+        <tr><td>32</td><td>10</td><td>7</td></tr>
+        <tr><td>40</td><td>8</td><td>5</td></tr>
+        <tr><td>48</td><td>6</td><td>4</td></tr>
+      </table>
+      <p class="pill">Portrait with the default border. courier 32/40/48 are the 16/20/24 fonts drawn at double size; other sizes snap to the nearest one listed. Without a border lines are 16 px wider. In landscape the text column shares the width with the QR, so fewer characters fit — sizes 12–24 work best there.</p>
+    </div>
+    <div class="card">
+      <h4 style="margin-top:0">Limits</h4>
+      <table>
+        <tr><td>URL (after placeholders)</td><td>200 characters</td></tr>
+        <tr><td>Text, all lines together</td><td>300 characters</td></tr>
+        <tr><td>Rows after word-wrap</td><td>12</td></tr>
+        <tr><td>Placeholder values</td><td>20 values, 60 characters each</td></tr>
+        <tr><td>Characters</td><td>ASCII only — others show as <code>?</code> (write "Rs" for ₹)</td></tr>
+        <tr><td>Update time</td><td>~8 s; requests during a refresh wait</td></tr>
+        <tr><td>Network</td><td>Local Wi-Fi only (2.4 GHz)</td></tr>
+      </table>
+      <div class="note" style="margin-bottom:0">Values are inserted into the URL exactly as sent. A value with spaces that goes into a URL should use <code>%20</code> for each space.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TROUBLE ================= -->
+<section id="trouble">
+  <h2>Troubleshooting</h2>
+  <div class="card">
+    <table>
+      <tr><th>Symptom</th><th>Cause and fix</th></tr>
+      <tr><td><code>failed to access COM11</code></td><td>Wrong port, or in use. Run <code>mpremote devs</code> (board is COM12 under MicroPython). Close Thonny / Arduino Serial Monitor.</td></tr>
+      <tr><td>Linux: <code>Permission denied: /dev/ttyACM0</code></td><td><code>sudo usermod -aG dialout $USER</code>, then log out and in.</td></tr>
+      <tr><td>Linux: <code>externally-managed-environment</code></td><td>Install inside the venv (see Installation → Linux).</td></tr>
+      <tr><td><code>Python was not found</code> (Windows)</td><td>Use <code>py</code> instead of <code>python</code>.</td></tr>
+      <tr><td>Request "not reachable"</td><td>Use the IP printed at startup; PC and board must be on the same Wi-Fi. Try <code>http://&lt;ip&gt;/</code> in a browser.</td></tr>
+      <tr><td>PowerShell: <code>Cannot bind parameter 'Headers'</code></td><td>Use <code>Invoke-RestMethod</code> or <code>curl.exe</code>.</td></tr>
+      <tr><td><code>{"bill": …}</code> accepted but text unchanged</td><td>The current text contains no <code>{bill}</code>. Send a template first (Example 2).</td></tr>
+      <tr><td><code>{name}</code> visible on screen</td><td>No value sent for that placeholder yet.</td></tr>
+      <tr><td>Wi-Fi never connects</td><td>Check <code>config.py</code>; ESP32 supports 2.4 GHz only.</td></tr>
+      <tr><td><code>BUSY timeout</code> in output</td><td>Panel not responding: BUSY wire (GPIO 7), VCC/GND, ribbon cable fully inserted and latched.</td></tr>
+      <tr><td><code>busy release after 0 ms</code>, no picture</td><td>BUSY stuck HIGH — check the BUSY wire.</td></tr>
+      <tr><td>Screen never flickers</td><td>No commands reaching the panel — check DIN, CLK, CS, DC, RST and power.</td></tr>
+      <tr><td><code>KeyboardInterrupt</code></td><td>Ctrl+C was pressed in the REPL. Ctrl+D restarts; Ctrl+] leaves without stopping.</td></tr>
+      <tr><td><code>text is too big … scannable QR code</code></td><td>Use a smaller size, fewer lines, or a shorter URL.</td></tr>
+      <tr><td>Landscape text is upside down</td><td>Send <code>{"orientation": "landscape_flipped"}</code> (or <code>portrait_flipped</code> for portrait).</td></tr>
+      <tr><td>Want the old saved layout gone</td><td><code>mpremote connect &lt;port&gt; rm :state.json</code>, then RESET → defaults from <code>config.py</code>.</td></tr>
+    </table>
+  </div>
+</section>
+
+<footer>ESP32-S3 e-Paper QR Display · MicroPython · see <code>README.md</code> in the project folder</footer>
+</main>
+
+<script>
+  // tabs
+  document.querySelectorAll('.tabs').forEach(function (tabs) {
+    tabs.querySelectorAll('.tabbar button').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        tabs.querySelectorAll('.tabbar button').forEach(function (b) { b.classList.toggle('on', b === btn); });
+        tabs.querySelectorAll('.tabpanel').forEach(function (p) { p.classList.toggle('on', p.dataset.panel === btn.dataset.tab); });
+      });
+    });
+  });
+  // copy buttons on code blocks
+  document.querySelectorAll('.codebox').forEach(function (box) {
+    var b = document.createElement('button');
+    b.className = 'copy'; b.textContent = 'Copy';
+    b.addEventListener('click', function () {
+      var text = box.querySelector('pre').innerText;
+      var done = function () { b.textContent = 'Copied'; b.classList.add('done'); setTimeout(function () { b.textContent = 'Copy'; b.classList.remove('done'); }, 1500); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () { fallback(text); done(); });
+      } else { fallback(text); done(); }
+    });
+    box.appendChild(b);
+  });
+  function fallback(text) {
+    var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t);
+    t.select(); try { document.execCommand('copy'); } catch (e) {} document.body.removeChild(t);
+  }
+</script>
+</body>
+</html>
