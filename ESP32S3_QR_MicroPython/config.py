@@ -1,8 +1,8 @@
 # ---------------- Settings: edit these ----------------
 
 # Wi-Fi (2.4 GHz networks only)
-WIFI_SSID = "Siva"
-WIFI_PASSWORD = "mahadev2025"
+WIFI_SSID = "****"
+WIFI_PASSWORD = "****"
 
 HOSTNAME = "epaper"        # reachable as http://epaper.local
 API_KEY = ""               # if not empty, requests must send header  X-API-Key: <this>
